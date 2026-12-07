@@ -7,10 +7,16 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-07
+
 ### Changed
 - `SignIn` (`@collabdt/core/components/authentication/Signin`) renders the reCAPTCHA widget only when
   `recaptchaSiteKey` is passed, instead of a blank widget. A server reply of `auth_misconfigured` (for example,
   reCAPTCHA keys missing on the server) now tells the user to ask their administrator to check the server logs.
+
+### Fixed
+- `ReportState` (`@collabdt/core/components/usage/UsagePanels`) returns its children wrapped in a fragment, so its
+  published type is a plain JSX element. Apps on React 18 types failed to type-check it as a component.
 
 ### Removed
 - `SignIn`'s handling of the `whitelist_invalid_credentials` code, which the server no longer sends.

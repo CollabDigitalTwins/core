@@ -78,7 +78,7 @@ describe('SignIn', () => {
 
   it('shows "Invalid email or password" on invalid_credentials', async () => {
     signInMock.mockResolvedValue({ error: 'bad', code: 'invalid_credentials' })
-    render(<SignIn />)
+    render(<SignIn recaptchaSiteKey="site-key" />)
 
     const [emailInput, passwordInput] = screen.getAllByPlaceholderText(/placeholder/i)
     fireEvent.change(emailInput, { target: { value: 'a@b.com' } })
@@ -98,7 +98,7 @@ describe('SignIn', () => {
   it('hands the error code to onAuthError and shows nothing when it is handled', async () => {
     signInMock.mockResolvedValue({ error: 'CredentialsSignin', code: 'host_specific' })
     const onAuthError = vi.fn(() => true)
-    render(<SignIn onAuthError={onAuthError} />)
+    render(<SignIn recaptchaSiteKey="site-key" onAuthError={onAuthError} />)
 
     const [emailInput, passwordInput] = screen.getAllByPlaceholderText(/placeholder/i)
     fireEvent.change(emailInput, { target: { value: 'a@b.com' } })
@@ -115,7 +115,7 @@ describe('SignIn', () => {
 
   it('falls back to its own message when onAuthError leaves the code unhandled', async () => {
     signInMock.mockResolvedValue({ error: 'CredentialsSignin', code: 'invalid_credentials' })
-    render(<SignIn onAuthError={() => false} />)
+    render(<SignIn recaptchaSiteKey="site-key" onAuthError={() => false} />)
 
     const [emailInput, passwordInput] = screen.getAllByPlaceholderText(/placeholder/i)
     fireEvent.change(emailInput, { target: { value: 'a@b.com' } })
@@ -146,7 +146,7 @@ describe('SignIn', () => {
     // ReCAPTCHA here, so instead we assert the captcha-failure message — which
     // is the documented behaviour when captcha hasn't completed yet.
     signInMock.mockResolvedValue({ error: 'mfa', code: 'mfa_required' })
-    render(<SignIn />)
+    render(<SignIn recaptchaSiteKey="site-key" />)
 
     const [emailInput, passwordInput] = screen.getAllByPlaceholderText(/placeholder/i)
     fireEvent.change(emailInput, { target: { value: 'a@b.com' } })
@@ -158,5 +158,48 @@ describe('SignIn', () => {
 
     // We're still on the login step because captcha hasn't been completed.
     expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument()
+  })
+
+  describe('without a reCAPTCHA site key', () => {
+    async function submit(result: object) {
+      signInMock.mockResolvedValue(result)
+      render(<SignIn />)
+      const [emailInput, passwordInput] = screen.getAllByPlaceholderText(/placeholder/i)
+      fireEvent.change(emailInput, { target: { value: 'a@b.com' } })
+      fireEvent.change(passwordInput, { target: { value: 'pw1234567890' } })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /login/i }))
+      })
+    }
+
+    it('does not render the captcha widget', () => {
+      render(<SignIn />)
+      expect(screen.queryByTestId('recaptcha')).not.toBeInTheDocument()
+    })
+
+    it('reports a wrong password as such, not as a captcha failure', async () => {
+      await submit({ error: 'bad', code: 'invalid_credentials' })
+      expect(screen.getByText(/Invalid email or password/i)).toBeInTheDocument()
+    })
+
+    it('moves to the MFA step when signIn returns mfa_required', async () => {
+      await submit({ error: 'mfa', code: 'mfa_required' })
+      expect(screen.getByText('subtitle:a@b.com')).toBeInTheDocument()
+    })
+  })
+
+  it('tells the user when the server refuses sign-in for its configuration', async () => {
+    signInMock.mockResolvedValue({ error: 'CredentialsSignin', code: 'auth_misconfigured' })
+    render(<SignIn recaptchaSiteKey="site-key" />)
+
+    const [emailInput, passwordInput] = screen.getAllByPlaceholderText(/placeholder/i)
+    fireEvent.change(emailInput, { target: { value: 'a@b.com' } })
+    fireEvent.change(passwordInput, { target: { value: 'pw1234567890' } })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /login/i }))
+    })
+
+    expect(screen.getByText(/not configured on this server/i)).toBeInTheDocument()
   })
 })

@@ -124,14 +124,14 @@ function SignInContent({ recaptchaSiteKey, onAuthError }: SignInContentProps) {
           return
         }
 
-        else if (result.code === 'whitelist_invalid_credentials') {
-          setError('Invalid email or password')
+        else if (result.code === 'auth_misconfigured') {
+          setError('Sign-in is not configured on this server. Ask your administrator to check the server logs.')
           setIsLoading(false)
           resetCaptcha()
           return
         }
 
-        else if (!captchaStatus) {
+        else if (recaptchaSiteKey && !captchaStatus) {
           setError('Captcha Verification Failed.')
           setIsLoading(false)
           resetCaptcha()
@@ -723,12 +723,12 @@ const handleResetPassword = async () => {
 )}
       {/* CAPTCHA only on Credentials(Username and Password) Provider login */}
 
-      {step === 'login' && (
+      {step === 'login' && recaptchaSiteKey && (
         <div className="auth-captcha-wrapper">
           <ReCAPTCHA
             ref={recaptchaRef}
             key={`recaptcha-${authTheme}`}
-            sitekey={recaptchaSiteKey ?? ''}
+            sitekey={recaptchaSiteKey}
             onChange={(token) => onReCaptchaSuccess(token)}
             theme={authTheme}
           />
@@ -739,6 +739,7 @@ const handleResetPassword = async () => {
 }
 
 interface SignInProps {
+  /** reCAPTCHA v2 site key; the server requires the captcha, so the widget renders only when this is set. */
   recaptchaSiteKey?: string
   storageBaseUrl?: string
   /** Sees each sign-in error code (form result or `?error=`); return true to suppress SignIn's own message. */

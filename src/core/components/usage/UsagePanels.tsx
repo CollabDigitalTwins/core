@@ -20,7 +20,7 @@ export function ReportState({ error, loading, children }: { error: unknown; load
   const t = useTranslations('UsageReport')
   if (error) return <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">{t('loadFailed')}</p>
   if (loading) return <p className="py-16 text-center text-sm text-muted-foreground">{t('loading')}</p>
-  return children
+  return <>{children}</>
 }
 
 export function ExportCsvButton({ csv, filename }: { csv: () => string; filename: string }) {

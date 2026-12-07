@@ -7,6 +7,8 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-07
+
 ### Changed
 - `SignIn` (`@collabdt/core/components/authentication/Signin`) renders the reCAPTCHA widget only when
   `recaptchaSiteKey` is passed, instead of a blank widget. A server reply of `auth_misconfigured` (for example,
